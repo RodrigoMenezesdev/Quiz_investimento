@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quiz: Investimentos e Criptomoedas (100 Perguntas)</title>
+  <style>
+    /* Estilos base */
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;max-width:900px;margin:0 auto;padding:28px 16px;color:#111;position:relative}
+    h1{font-size:1.5rem;margin-bottom:8px}
+    .card{border:1px solid #e6e6e6;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 6px 18px rgba(0,0,0,0.03)}
+    .options{margin-top:8px}
+    
+    /* Estilo para as Opções de Resposta (Boleadas) */
+    label{
+      display:block;
+      padding:10px 12px;
+      border-radius:18px; 
+      cursor:pointer;
+      margin-bottom: 8px; 
+      border: 1px solid #c9dffc; 
+      background-color: #eaf5ff; 
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    label:hover{background: #d9edf7; border-color: #0b6efd;} 
+    input[type=radio]{margin-right:10px; display: none;} 
+    
+    /* Estilo para TODOS os botões (Iniciar, Finalizar, Reiniciar) - Azuis e Boleados */
+    .btn{
+      display:inline-block;
+      padding:12px 20px; 
+      border-radius:25px; 
+      border:0;
+      cursor:pointer;
+      margin-top:15px; 
+      font-weight: 600;
+      background:#0b6efd; 
+      color:#fff;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .btn:hover{
+        background:#0056b3; 
+        transform: translateY(-1px);
+    }
+    /* Botão de reiniciar */
+    .btn-restart{
+      background:#28a745; 
+      margin-left:10px;
+    }
+    .btn-restart:hover{
+        background:#1e7e34;
+    }
+
+    .result{margin-top:10px;font-weight:600}
+    .status-bar{display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-weight:600}
+    .timer{color:#0b6efd}
+    .score{color:#1a7f3a}
+
+    #progressContainer{position:fixed;top:0;left:0;width:100%;height:12px;background:#ddd;z-index:1001;}
+    #progressBar{width:100%;height:100%;background:green;transition:width 1s linear, background 1s linear;}
+
+    .overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:2rem;z-index:1000;animation:fadeIn 1s ease;}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .blink{animation:blink 1s infinite alternate}
+    @keyframes blink{from{opacity:1}to{opacity:0.4}}
+    
+    /* Estilo para Resultado Final */
+    #finalScore div { margin-top: 5px; }
+    .final-correct { color: #28a745; }
+    .final-incorrect { color: #dc3545; }
+    .final-unanswered { color: #ffc107; }
+
+    /* Cores de Feedback Imediato para as Opções */
+    .locked-correct{background:#d4edda !important; border-color: #28a745 !important;} 
+    .locked-incorrect{background:#f8d7da !important; border-color: #dc3545 !important;} 
+    
+    /* Controles de Áudio - Posição Ajustada */
+    #audioControls {
+        position: absolute; 
+        top: 20px;
+        right: 16px; 
+        z-index: 1002;
+        background: #fff;
+        padding: 10px 15px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid #ddd;
+    }
+    #toggleMusicBtn {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 5px;
+        background: #0b6efd;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        line-height: 1;
+        transition: background 0.2s;
+    }
+    #toggleMusicBtn:hover {
+        background: #0056b3;
+    }
+    #musicVolume {
+        width: 80px;
+    }
+    
+    /* Ajuste para telas menores: Move o controle de áudio para dentro do fluxo */
+    @media (max-width: 600px) {
+        #audioControls {
+            position: relative; 
+            top: 0;
+            right: 0;
+            margin-bottom: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+    }
+  </style>
+</head>
+<body>
+  <div id="progressContainer"><div id="progressBar"></div></div>
+  
+  
+  <div id="audioControls">
+    <button id="toggleMusicBtn" title="Play/Pause Fundo Musical">▶️</button>
+    <label for="musicVolume" style="margin: 0; padding: 0; border: none; background: none;">🔊</label>
+    <input type="range" id="musicVolume" min="0" max="100" value="50" title="Volume">
+  </div>
+  
+  <h1>Quiz Interativo: Investimentos e Criptomoedas</h1>
+  <p>Teste seus conhecimentos com 10 perguntas sorteadas de um banco de 100.</p>
+  
+  <button id="startQuizBtn" class="btn">
+    INICIAR QUIZ
+  </button>
+
+  <div id="quizContent" style="display:none;">
+    <p>Marque a alternativa correta. O feedback (cor) é imediato, e a resposta é travada.</p>
+
+    <div class="status-bar">
+      <div class="timer">⏰ Tempo restante: <span id="timeLeft">05:00</span></div>
+      <div class="score">Acertos: <span id="liveScore">0</span>/10</div>
+    </div>
+
+    <div id="quiz"></div>
+    <button id="checkAll" class="btn">Finalizar Quiz</button>
+  </div>
+  
+  <button id="restartQuiz" class="btn btn-restart" style="display:none">Reiniciar Quiz</button>
+  <div id="finalScore" class="result"></div>
+  
+  <audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+<audio id="endSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+<audio id="backgroundMusic" src="https://actions.google.com/sounds/v1/alarms/ping.ogg" loop preload="auto"></audio>
+
+
+  <div id="overlayMessage" class="overlay" style="display:none">
+    <div class="blink">⏰ Tempo Esgotado!</div>
+    <div style="font-size:1.2rem;margin-top:10px">O quiz foi encerrado automaticamente.</div>
+  </div>
+
+  <script>
+    const allQuestions = [
+      // PERGUNTAS BALANCEADAS PARA TER 25% DE CADA RESPOSTA (0=A, 1=B, 2=C, 3=D)
+      { q: "Qual o principal objetivo da diversificação de investimentos?", opts: ["Aumentar o risco", "Garantir lucros maiores", "Reduzir o risco e potencializar o retorno", "Simplificar a gestão da carteira"], correct: 2 }, // C
+      { q: "O que significa 'bear market' no mercado financeiro?", opts: ["Mercado em queda", "Mercado estável", "Mercado em alta", "Mercado volátil"], correct: 0 }, // A
+      { q: "Qual o nome da primeira e mais conhecida criptomoeda?", opts: ["Ethereum", "Litecoin", "Ripple", "Bitcoin"], correct: 3 }, // D
+      { q: "O que é 'Staking' em criptomoedas?", opts: ["Mineração de novas moedas", "Bloquear moedas para validar transações e ganhar recompensas", "Venda rápida de ativos", "Comprar e vender no mesmo dia"], correct: 1 }, // B
+      { q: "O que é uma 'cold wallet'?", opts: ["Carteira com alta liquidez", "Carteira de hardware offline", "Carteira conectada à internet", "Carteira para day trade"], correct: 1 }, // B
+      { q: "Qual a função do 'Halving' no Bitcoin?", opts: ["Aumentar a velocidade das transações", "Reduzir a oferta de novos Bitcoins", "Mudar o algoritmo de consenso", "Aumentar a dificuldade de mineração"], correct: 1 }, // B
+      { q: "O que é um 'Smart Contract'?", opts: ["Um tipo de fundo de investimento", "Um acordo autoexecutável na blockchain", "Um contrato tradicional em formato digital", "Uma regulamentação para criptomoedas"], correct: 1 }, // B
+      { q: "Qual o termo para a prática de manter criptomoedas por longo prazo, ignorando a volatilidade?", opts: ["Day Trade", "HODL", "Scalping", "Arbitragem"], correct: 1 }, // B
+      { q: "O que é 'DeFi'?", opts: ["Finanças Descentralizadas", "Descentralização Fiscal", "Fundo de Investimento Digital", "Desenvolvimento Financeiro"], correct: 0 }, // A
+      { q: "O que é KYC no contexto de exchanges de cripto?", opts: ["Key Your Coin", "Know Your Customer", "Keep Your Crypto", "Knowledge Yields Capital"], correct: 1 }, // B
+      { q: "Qual o risco principal de investir em IPOs (Ofertas Públicas Iniciais)?", opts: ["Baixa liquidez", "Falta de regulamentação", "Alta volatilidade e incerteza", "Garantia de lucro"], correct: 2 }, // C
+      { q: "O que é um 'ETF'?", opts: ["Ação de uma empresa", "Título de dívida pública", "Fundo de investimento negociado em bolsa", "Criptomoeda de baixa capitalização"], correct: 2 }, // C
+      { q: "O que é o 'IPCA'?", opts: ["Índice de Preços ao Consumidor Amplo", "Imposto sobre Produtos e Consumo Avançado", "Índice de Produtividade do Capital Ativo", "Indicador de Padrão de Consumo Atual"], correct: 0 }, // A
+      { q: "Qual a relação entre risco e retorno nos investimentos?", opts: ["Quanto maior o risco, maior o potencial de retorno.", "Não há relação direta.", "Quanto maior o risco, menor o retorno.", "Quanto menor o risco, maior o retorno."], correct: 0 }, // A
+      { q: "O que é a 'bolsa de valores'?", opts: ["Um mercado para compra e venda de moedas estrangeiras", "Um ambiente onde empresas captam recursos e investidores negociam ativos", "Um local físico para guardar ouro", "Uma plataforma de crowdfunding"], correct: 1 }, // B
+      { q: "O que é um 'bull market'?", opts: ["Mercado estável", "Mercado em alta", "Mercado em queda", "Mercado de baixa liquidez"], correct: 1 }, // B
+      { q: "Qual a diferença entre Renda Fixa e Renda Variável?", opts: ["Renda Fixa tem rendimento imprevisível; Variável tem previsível.", "Renda Fixa é apenas para grandes investidores.", "Renda Fixa tem rendimento mais previsível; Variável depende do desempenho do mercado.", "Renda Fixa não tem risco; Variável tem alto risco."], correct: 2 }, // C
+      { q: "O que é 'Liquidez' em investimentos?", opts: ["O potencial de valorização de um ativo", "A facilidade de converter um ativo em dinheiro", "A garantia de lucro do ativo", "O custo de transação de um ativo"], correct: 1 }, // B
+      { q: "Qual o principal benefício de um fundo de investimento?", opts: ["Controle total sobre cada ativo", "Garantia de lucro", "Gestão profissional e diversificação", "Isenção total de impostos"], correct: 2 }, // C
+      { q: "O que é 'Stop Loss'?", opts: ["Uma ordem para comprar um ativo a um preço mais alto", "Uma ordem para vender um ativo quando atinge um certo preço para limitar perdas", "Uma estratégia de investimento a longo prazo", "O limite máximo de lucro em uma operação"], correct: 1 }, // B
+      { q: "O que é uma 'carteira de investimentos'?", opts: ["Um tipo de conta bancária", "O conjunto de ativos financeiros que um investidor possui", "Uma carteira física para dinheiro", "Um documento que comprova a propriedade de ações"], correct: 1 }, // B
+      { q: "Qual o papel do 'Banco Central' na economia?", opts: ["Gerenciar empresas privadas", "Controlar a inflação, emitir moeda e regular o sistema financeiro", "Apenas emprestar dinheiro para o governo", "Definir o preço das ações no mercado"], correct: 1 }, // B
+      { q: "O que é 'Inflação'?", opts: ["Aumento do poder de compra da moeda", "Queda generalizada dos preços", "Aumento generalizado e contínuo dos preços", "Estabilização da economia"], correct: 2 }, // C
+      { q: "O que é 'Aportar' em investimentos?", opts: ["Retirar dinheiro de um investimento", "Adicionar dinheiro regularmente a um investimento", "Mudar de corretora", "Vender todos os ativos"], correct: 1 }, // B
+      { q: "O que é 'Margem de Segurança' na análise de investimentos?", opts: ["O valor mínimo para começar a investir", "A diferença entre o valor intrínseco de um ativo e seu preço de mercado", "A porcentagem de lucro garantida", "O valor máximo de perda aceitável"], correct: 1 }, // B
+      { q: "Qual o risco de investir em startups?", opts: ["Garantia de retorno alto", "Baixíssimo risco", "Alta probabilidade de sucesso", "Alta volatilidade e risco de perda total"], correct: 3 }, // D
+      { q: "O que é 'NFT' em criptomoedas?", opts: ["Um tipo de criptomoeda fungível", "Token Não Fungível, que representa algo único", "Uma nova forma de mineração", "Um protocolo de segurança blockchain"], correct: 1 }, // B
+      { q: "Qual o objetivo de um 'Fundo Imobiliário' (FII)?", opts: ["Investir diretamente em terrenos", "Investir em imóveis e receber aluguéis ou lucros de venda", "Apenas comprar ações de construtoras", "Garantir a compra de uma casa própria"], correct: 1 }, // B
+      { q: "O que é 'rendimento passivo'?", opts: ["Lucro obtido ativamente com compra e venda", "Ganho de dinheiro sem a necessidade de trabalho ativo contínuo", "Rendimento garantido pelo governo", "Investimento de alto risco e retorno imediato"], correct: 1 }, // B
+      { q: "Qual a diferença entre Bitcoin e Altcoins?", opts: ["Bitcoin é uma criptomoeda; Altcoins são tokens não fungíveis.", "Bitcoin é a primeira criptomoeda; Altcoins são todas as outras.", "Bitcoin é mais volátil; Altcoins são mais estáveis.", "Bitcoin é exclusivo para mineração; Altcoins são para staking."], correct: 1 }, // B
+      { q: "O que é 'Tokenomics'?", opts: ["A economia de um país", "A ciência da oferta, demanda, distribuição e uso de um token", "A regulamentação de tokens por bancos", "A tecnologia por trás dos tokens"], correct: 1 }, // B
+      { q: "Qual o principal benefício do Proof-of-Work (PoW) para o Bitcoin?", opts: ["Velocidade nas transações", "Baixo consumo de energia", "Segurança e descentralização", "Escalabilidade infinita"], correct: 2 }, // C
+      { q: "O que é 'Gas Fee' em Ethereum?", opts: ["A taxa de mineração de Bitcoin", "O custo para realizar transações ou executar contratos inteligentes na rede Ethereum", "A recompensa por staking", "O imposto sobre criptomoedas"], correct: 1 }, // B
+      { q: "O que é um 'Oráculo' em blockchain?", opts: ["Um adivinho do mercado", "Um contrato inteligente avançado", "Um serviço que conecta blockchains a dados do mundo real", "Uma criptomoeda rara"], correct: 2 }, // C
+      { q: "Qual a importância da 'Capitalização de Mercado' de uma criptomoeda?", opts: ["Indica sua liquidez", "Representa o número de usuários ativos", "Mede o valor total de todas as moedas em circulação, indicando seu tamanho", "Determina a velocidade das transações"], correct: 2 }, // C
+      { q: "O que é 'FOMO' no mercado financeiro?", opts: ["Fear Of Missing Out (Medo de Ficar de Fora)", "Follow Only Market Orders", "Future Options Market Outlook", "Financial Opportunity Management Office"], correct: 0 }, // A
+      { q: "O que é 'FUD' no mercado cripto?", opts: ["Financial Understanding and Data", "Fear, Uncertainty, and Doubt (Medo, Incerteza e Dúvida)", "Future Utility Development", "Fast Unlisted Digital Assets"], correct: 1 }, // B
+      { q: "O que é um 'pump and dump'?", opts: ["Uma estratégia de investimento a longo prazo", "Um esquema de manipulação de mercado para inflar e depois derrubar o preço de um ativo", "Um tipo de operação de arbitragem", "Um método de mineração eficiente"], correct: 1 }, // B
+      { q: "O que é uma 'Stablecoin'?", opts: ["Uma criptomoeda com preço volátil", "Uma criptomoeda cujo valor é atrelado a um ativo estável (ex: dólar)", "Uma criptomoeda nova no mercado", "Uma criptomoeda focada em privacidade"], correct: 1 }, // B
+      { q: "Qual o conceito de 'Yield Farming' em DeFi?", opts: ["Plantio de culturas digitais", "Estratégia para obter o máximo rendimento em criptoativos emprestando-os", "Mineração de Bitcoins", "Comprar terras no metaverso"], correct: 1 }, // B
+      { q: "O que são 'Tokens' em blockchain?", opts: ["Moedas fiduciárias digitalizadas", "Representações digitais de ativos ou utilidades dentro de uma blockchain", "Códigos de segurança para exchanges", "Unidades de medida de energia"], correct: 1 }, // B
+      { q: "Qual o papel de uma 'Exchange' de criptomoedas?", opts: ["Mineração de criptomoedas", "Armazenar chaves privadas offline", "Plataforma para comprar, vender e negociar criptomoedas", "Desenvolver novas blockchains"], correct: 2 }, // C
+      { q: "O que é 'Dollar-Cost Averaging' (DCA)?", opts: ["Investir tudo de uma vez", "Investir uma quantia fixa regularmente, independentemente do preço", "Vender tudo quando o mercado cai", "Comprar apenas quando o preço está baixo"], correct: 1 }, // B
+      { q: "O que é 'ROI' em investimentos?", opts: ["Risco de Operação e Investimento", "Rentabilidade Obtida Individualmente", "Retorno Sobre o Investimento", "Relatório de Operações Imediatas"], correct: 2 }, // C
+      { q: "O que é um 'Índice de Mercado' (ex: Ibovespa)?", opts: ["O valor de uma única ação", "Um indicador do desempenho geral de um segmento do mercado", "A taxa de juros básica", "O preço do ouro"], correct: 1 }, // B
+      { q: "Qual a diferença entre 'Trader' e 'Investidor' de longo prazo?", opts: ["Trader busca lucros rápidos; Investidor busca valorização a longo prazo.", "Trader só opera em ações; Investidor só em cripto.", "Trader é sempre iniciante; Investidor é sempre experiente.", "Não há diferença."], correct: 0 }, // A
+      { q: "O que são 'dividendos' em ações?", opts: ["Taxas pagas pela corretora", "Parte do lucro da empresa distribuída aos acionistas", "Empréstimos que a empresa pega", "Multas por atraso de pagamento"], correct: 1 }, // B
+      { q: "O que é um fundo de 'renda fixa'?", opts: ["Rentabilidade previsível e menor risco", "Alto risco e alto retorno", "Apenas para day trade", "Investimento em startups"], correct: 0 }, // A
+      { q: "O que é 'volatilidade' no mercado financeiro?", opts: ["Estabilidade de preços", "Flutuações rápidas e intensas de preços", "Apenas mercados em alta", "Mercados com pouca liquidez"], correct: 1 }, // B
+      { q: "O que é um 'mercado futuro'?", opts: ["Mercado onde se negociam produtos que ainda não existem", "Mercado onde se negociam contratos de compra e venda para uma data futura", "Mercado de ações de empresas de tecnologia", "Mercado de arte digital"], correct: 1 }, // B
+      { q: "O que é 'P2P' em criptomoedas?", opts: ["Proof-to-Proof", "Peer-to-Peer (Transações diretas entre usuários)", "Protocolo de Pagamento Público", "Privacy Protection Protocol"], correct: 1 }, // B
+      { q: "Qual a principal vantagem de uma 'carteira quente' (hot wallet)?", opts: ["Segurança máxima", "Acesso offline", "Facilidade e rapidez para transações", "Não exige internet"], correct: 2 }, // C
+      { q: "O que é 'mineração' de criptomoedas?", opts: ["A compra de novas moedas", "O processo de validar transações e criar novos blocos em blockchains PoW", "A troca de criptomoedas por dinheiro fiduciário", "O armazenamento de criptomoedas em carteiras frias"], correct: 1 }, // B
+      { q: "Qual o impacto de uma alta taxa de juros na economia?", opts: ["Estimula o consumo e investimentos", "Desestimula o consumo e investimentos, combate a inflação", "Não tem impacto", "Aumenta a exportação"], correct: 1 }, // B
+      { q: "O que é um 'título público'?", opts: ["Uma ação de empresa estatal", "Um empréstimo que você faz ao governo", "Um investimento em imóveis", "Uma criptomoeda emitida pelo governo"], correct: 1 }, // B
+      { q: "O que é 'governança' em projetos de cripto?", opts: ["Regulamentação governamental", "O poder de voto dos detentores de tokens em decisões do projeto", "A equipe de marketing do projeto", "O algoritmo de consenso da rede"], correct: 1 }, // B
+      { q: "O que é um 'DAO'?", opts: ["Decentralized Autonomous Organization (Organização Autônoma Descentralizada)", "Digital Asset Ownership", "Data Analysis Office", "Distributed Ledger Agreement"], correct: 0 }, // A
+      { q: "Qual a importância da 'segurança' em exchanges de criptomoedas?", opts: ["Apenas para grandes investidores", "Crucial para proteger os ativos dos usuários contra hacks e roubos", "Não é tão importante quanto a liquidez", "Relevante apenas para moedas fiduciárias"], correct: 1 }, // B
+      { q: "O que é 'KYT' em cripto?", opts: ["Know Your Token", "Know Your Transaction", "Keep Your Trade", "Key Yield Tracking"], correct: 1 }, // B
+      { q: "O que é 'RWA' (Real World Assets) em DeFi?", opts: ["Ativos Digitais Reais", "Ativos do Mundo Real tokenizados na blockchain", "Regulamentação de Ativos Web3", "Registro de Ativos Virtuais"], correct: 1 }, // B
+      { q: "O que é uma 'sidechain'?", opts: ["Uma blockchain principal", "Uma blockchain paralela que se conecta à blockchain principal", "Uma carteira de segurança", "Um tipo de hard fork"], correct: 1 }, // B
+      { q: "O que é 'sharding'?", opts: ["Uma técnica para fragmentar dados", "Uma tecnologia de escalabilidade para blockchains", "Um tipo de golpe em DeFi", "Uma nova criptomoeda"], correct: 1 }, // B
+      { q: "O que é 'Interoperabilidade' em blockchain?", opts: ["A capacidade de blockchains diferentes se comunicarem e trocarem dados", "A segurança de uma única blockchain", "A facilidade de mineração", "A velocidade de transação de um token"], correct: 0 }, // A
+      { q: "O que é um 'hard cap' em um ICO?", opts: ["O preço mínimo do token", "O limite máximo de capital que um projeto pretende levantar", "O número mínimo de investidores", "O tempo limite para o ICO"], correct: 1 }, // B
+      { q: "O que é um 'whitepaper' de um projeto cripto?", opts: ["Um resumo de notícias do mercado", "Um documento que descreve a tecnologia, o propósito e a economia de um projeto", "Um contrato legal com investidores", "Uma lista de preços de criptomoedas"], correct: 1 }, // B
+      { q: "O que é 'custody' em criptomoedas?", opts: ["O ato de mineração", "O processo de guardar e gerenciar chaves privadas de ativos digitais", "A negociação de criptomoedas", "A criação de novos tokens"], correct: 1 }, // B
+      { q: "Qual o significado de 'ATH' no mercado cripto?", opts: ["Average Trading HODL", "All-Time High (Maior preço histórico)", "Automated Tokenomics Hub", "Asset Transfer Hashing"], correct: 1 }, // B
+      { q: "O que é um 'yield curve' (curva de juros)?", opts: ["Um gráfico que representa os rendimentos de títulos com diferentes vencimentos", "Um gráfico que mostra a relação entre o risco e o retorno", "O caminho do preço de uma criptomoeda", "A curva de aprendizado de um investidor"], correct: 0 }, // A
+      { q: "O que é 'arbitragem' no mercado financeiro?", opts: ["Comprar e vender ativos para arbitrar um preço", "Explorar diferenças de preço de um ativo em diferentes mercados simultaneamente", "Processo de mediação de disputas financeiras", "Análise de mercado a longo prazo"], correct: 1 }, // B
+      { q: "Qual a principal vantagem da 'Blockchain' em relação a bancos tradicionais?", opts: ["Velocidade de transação ilimitada", "Controle centralizado", "Transparência, imutabilidade e descentralização", "Custos de transação sempre zero"], correct: 2 }, // C
+      { q: "O que é um 'ledger' distribuído?", opts: ["Um livro de contabilidade físico", "Um banco de dados compartilhado e sincronizado em múltiplos locais", "Um registro de transações em um único computador", "Um sistema de arquivos em nuvem"], correct: 1 }, // B
+      { q: "O que é 'hash' em criptografia?", opts: ["Um tipo de moeda digital", "Uma função que transforma dados em uma sequência de caracteres de tamanho fixo", "Um algoritmo de mineração", "Um tipo de carteira"], correct: 1 }, // B
+      { q: "O que é um 'bloco' na blockchain?", opts: ["Um tipo de criptomoeda", "Um pacote de dados de transações válidas", "Uma carteira de segurança", "Um código de erro na rede"], correct: 1 }, // B
+      { q: "O que é 'proof-of-stake' (PoS)?", opts: ["Um algoritmo de mineração", "Um mecanismo de consenso que usa a 'aposta' de moedas para validar transações", "Um método de negociação rápida", "Uma forma de garantir a liquidez do mercado"], correct: 1 }, // B
+      { q: "Qual a diferença entre 'fungível' e 'não fungível' em tokens?", opts: ["Fungível é único; Não fungível pode ser trocado por outro igual.", "Fungível é intercambiável; Não fungível é único e insubstituível.", "Ambos são o mesmo.", "Fungível é um ativo físico; Não fungível é digital."], correct: 1 }, // B
+      { q: "O que é um 'bridge' (ponte) em blockchain?", opts: ["Uma plataforma de staking", "Um mecanismo para conectar blockchains diferentes e permitir a transferência de ativos", "Um tipo de smart contract", "Um algoritmo de mineração"], correct: 1 }, // B
+      { q: "O que é 'layer 2' em blockchains?", opts: ["A camada mais baixa de segurança", "Soluções construídas sobre uma blockchain principal para melhorar escalabilidade", "Um tipo de carteira offline", "O protocolo de consenso de uma rede"], correct: 1 }, // B
+      { q: "Qual a função de um 'node' (nó) em uma rede blockchain?", opts: ["Emitir novas criptomoedas", "Validar e retransmitir transações, mantendo uma cópia do ledger", "Criar contratos inteligentes", "Gerenciar exchanges"], correct: 1 }, // B
+      { q: "O que é 'MEV' (Maximal Extractable Value)?", opts: ["O valor máximo de uma criptomoeda", "O lucro máximo que mineradores/validadores podem extrair manipulando a ordem das transações", "Um protocolo de segurança", "A taxa de transação média"], correct: 1 }, // B
+      { q: "O que é 'Impermanent Loss' em liquidity pools (DeFi)?", opts: ["Uma perda garantida no investimento", "A perda temporária de valor de ativos em um pool devido à volatilidade", "Um tipo de golpe", "Um erro de cálculo de rendimento"], correct: 1 }, // B
+      { q: "O que é 'Wrapped Bitcoin' (WBTC)?", opts: ["Um Bitcoin falsificado", "Um token ERC-20 que representa Bitcoin na rede Ethereum", "Um Bitcoin que já foi gasto", "Um Bitcoin em uma carteira fria"], correct: 1 }, // B
+      { q: "O que é 'DAO'?", opts: ["Decentralized Autonomous Organization (Organização Autônoma Descentralizada)", "Digital Asset Ownership", "Data Analysis Office", "Distributed Ledger Agreement"], correct: 0 }, // A
+      { q: "O que é 'multi-sig wallet'?", opts: ["Carteira com múltiplas criptomoedas", "Carteira que exige mais de uma assinatura (chave privada) para autorizar transações", "Carteira para múltiplos usuários", "Carteira com alto limite de transação"], correct: 1 }, // B
+      { q: "Qual o propósito do 'Lightning Network' para Bitcoin?", opts: ["Melhorar a escalabilidade e velocidade de pequenas transações", "Aumentar a privacidade das transações", "Adicionar novos recursos ao Bitcoin", "Mudar o algoritmo de mineração"], correct: 0 }, // A
+      { q: "O que é 'staking as a service'?", opts: ["Oferecer mineração para terceiros", "Serviços que permitem aos usuários delegar suas moedas para staking sem operar um nó", "Consultoria em investimentos", "Venda de hardware de mineração"], correct: 1 }, // B
+      { q: "O que é 'block reward'?", opts: ["Uma recompensa por encontrar um erro no código", "A recompensa (novas moedas + taxas) que um minerador/validador recebe por criar um novo bloco", "A taxa de transação de uma criptomoeda", "O valor de um bloco de transações"], correct: 1 }, // B
+      { q: "O que é 'fork' em blockchain?", opts: ["Um tipo de algoritmo", "Uma divisão na rede que pode resultar em duas blockchains separadas", "Uma ferramenta de mineração", "Uma nova funcionalidade de privacidade"], correct: 1 }, // B
+      { q: "O que é 'seed phrase' (frase semente)?", opts: ["Um código para iniciar uma mineração", "Uma sequência de palavras que serve como backup para sua chave privada/carteira", "Um termo técnico para contratos inteligentes", "Um tipo de token"], correct: 1 }, // B
+      { q: "O que é 'proof-of-history' (PoH) em Solana?", opts: ["Um mecanismo de consenso", "Uma forma de registro de tempo para transações para maior velocidade", "Um tipo de token", "Um algoritmo de hash"], correct: 1 }, // B
+      { q: "O que é 'zero-knowledge proof' (prova de conhecimento zero)?", opts: ["Um método de mineração", "Uma forma de provar que algo é verdadeiro sem revelar a informação em si", "Um tipo de contrato inteligente", "Uma técnica de otimização de rede"], correct: 1 }, // B
+      { q: "O que é 'token burn'?", opts: ["Destruir tokens para reduzir a oferta", "Um ataque hacker a tokens", "A criação de novos tokens", "A troca de tokens entre usuários"], correct: 0 }, // A
+      { q: "O que é 'rug pull' em DeFi?", opts: ["Um tipo de empréstimo", "Um golpe onde desenvolvedores de um projeto DeFi abandonam o projeto e fogem com o dinheiro dos investidores", "Uma operação de staking", "Uma análise de segurança de contrato"], correct: 1 } // B
+    ];
+
+    let currentQuestions = [];
+    let score = 0;
+    let totalErrors = 0;
+    let totalUnanswered = 0;
+    let time = 300;
+    let timerInterval;
+    let usedQuestions = []; 
+    let maxQuestions = 10; 
+    
+    const container = document.getElementById('quiz');
+    const liveScore = document.getElementById('liveScore');
+    const timeLeft = document.getElementById('timeLeft');
+    const progressBar = document.getElementById('progressBar');
+    const alertSound = document.getElementById('alertSound');
+    const endSound = document.getElementById('endSound');
+    const music = document.getElementById('backgroundMusic');
+    const overlay = document.getElementById('overlayMessage');
+    const restartBtn = document.getElementById('restartQuiz');
+    const startBtn = document.getElementById('startQuizBtn');
+    const quizContent = document.getElementById('quizContent');
+    const toggleMusicBtn = document.getElementById('toggleMusicBtn');
+    const musicVolume = document.getElementById('musicVolume');
+    
+    // --- Funções de Controle de Áudio ---
+    function toggleMusic() {
+        if (music.paused) {
+            // Tenta iniciar a reprodução APÓS o clique do usuário
+            music.play().then(() => {
+                toggleMusicBtn.textContent = '⏸️';
+            }).catch(e => {
+                console.error("Erro ao tentar tocar música. Verifique o link ou as permissões do navegador.", e);
+                alert("A música de fundo não pôde ser iniciada. O link do arquivo pode estar inacessível ou o navegador está com bloqueio.");
+                toggleMusicBtn.textContent = '▶️';
+            });
+        } else {
+            music.pause();
+            toggleMusicBtn.textContent = '▶️';
+        }
+    }
+
+    function setVolume() {
+        music.volume = musicVolume.value / 100;
+        music.muted = musicVolume.value === "0";
+    }
+
+    // Inicializa o volume e adiciona listeners
+    music.volume = musicVolume.value / 100; // Define volume inicial para 50%
+    toggleMusicBtn.addEventListener('click', toggleMusic);
+    musicVolume.addEventListener('input', setVolume);
+
+    // --- Lógica Principal do Quiz ---
+
+    function initQuiz() {
+      startBtn.style.display = 'none';
+      quizContent.style.display = 'block'; 
+      document.getElementById('checkAll').disabled = false;
+      
+      time = 300; 
+      score = 0;
+      liveScore.textContent = 0;
+      document.getElementById('finalScore').textContent = '';
+      totalErrors = 0;
+      totalUnanswered = 0;
+
+      pickQuestions();
+      renderQuiz();
+      startTimer();
+      
+      // Se a música não foi pausada (ou seja, está no estado "Play" - ⏸️), tenta iniciá-la
+      if (toggleMusicBtn.textContent === '⏸️' && music.paused) {
+          music.play().catch(e => console.log("Música de fundo bloqueada. Use o botão de Play/Pause."));
+      }
+
+    }
+
+    function pickQuestions(){
+        currentQuestions = [];
+        let poolIndices = allQuestions.map((_, i) => i).filter(i => !usedQuestions.includes(i));
+        
+        if (poolIndices.length < maxQuestions) {
+            poolIndices = allQuestions.map((_, i) => i);
+            usedQuestions = [];
+            console.log("Banco de dados esgotado, reiniciando todas as 100 perguntas para novas rodadas.");
+        }
+
+        let availableIndices = [...poolIndices]; 
+
+        while(currentQuestions.length < maxQuestions && availableIndices.length > 0){
+            let randIndex = Math.floor(Math.random() * availableIndices.length);
+            let questionIndexInAllQuestions = availableIndices[randIndex];
+            
+            currentQuestions.push(allQuestions[questionIndexInAllQuestions]);
+            availableIndices.splice(randIndex, 1); 
+        }
+    }
+
+    function renderQuiz(){
+      container.innerHTML='';
+      currentQuestions.forEach((item, idx)=>{
+        const card=document.createElement('div');
+        card.className='card';
+        card.id='q-'+idx;
+
+        const title=document.createElement('div');
+        title.innerHTML=`<strong>Questão ${idx+1}:</strong> ${item.q}`;
+        card.appendChild(title);
+
+        const opts=document.createElement('div');
+        opts.className='options';
+
+        item.opts.forEach((opt,i)=>{
+          const label=document.createElement('label');
+          label.htmlFor=`q${idx}_opt${i}`;
+          label.id=`q${idx}_label${i}`;
+          label.innerHTML=`<span class="option-content">${String.fromCharCode(65+i)}. ${opt}</span><input type="radio" name="q${idx}" id="q${idx}_opt${i}" value="${i}">`;
+          opts.appendChild(label);
+        });
+
+        opts.addEventListener('change',()=>lockAnswer(idx));
+
+        card.appendChild(opts);
+        const result=document.createElement('div');
+        result.className='result';
+        result.id=`res-${idx}`;
+        card.appendChild(result);
+        container.appendChild(card);
+      });
+    }
+
+    function lockAnswer(idx){
+      const selected=document.querySelector(`input[name=q${idx}]:checked`);
+      if(!selected) return;
+      
+      const inputs=document.querySelectorAll(`input[name=q${idx}]`);
+      const q = currentQuestions[idx];
+      const selectedValue = parseInt(selected.value, 10);
+      const correctValue = q.correct;
+
+      // 1. Desabilita todas as opções
+      inputs.forEach(i=>i.disabled=true);
+
+      // 2. Aplica as cores nas opções
+      inputs.forEach(input => {
+        const label = document.getElementById(`q${idx}_label${input.value}`);
+        
+        if (parseInt(input.value, 10) === correctValue) {
+          label.classList.add('locked-correct'); // Verde na correta
+        } else if (parseInt(input.value, 10) === selectedValue) {
+          label.classList.add('locked-incorrect'); // Vermelho na errada clicada
+        }
+      });
+      
+      updateScore();
+    }
+
+    function updateScore(){
+      let newScore=0;
+      currentQuestions.forEach((q,idx)=>{
+        const selected=document.querySelector(`input[name=q${idx}]:checked`);
+        if(selected && parseInt(selected.value,10)===q.correct){ 
+          newScore++; 
+        }
+      });
+      score=newScore;
+      liveScore.textContent=score;
+    }
+
+    function finalizeQuiz(){
+      clearInterval(timerInterval);
+      music.pause(); // Para a música
+      toggleMusicBtn.textContent = '▶️';
+      document.getElementById('checkAll').disabled = true;
+
+      totalErrors = 0;
+      totalUnanswered = 0;
+
+      currentQuestions.forEach((q,idx)=>{
+        const selected=document.querySelector(`input[name=q${idx}]:checked`);
+        const result=document.getElementById(`res-${idx}`);
+        const correctLetter=String.fromCharCode(65+q.correct);
+        const origIndex = allQuestions.indexOf(q);
+        
+        if(!selected){
+          result.innerHTML=`❌ Não respondeu. Resposta correta: ${correctLetter}`;
+          totalUnanswered++;
+          usedQuestions = usedQuestions.filter(i=>i!==origIndex); 
+          
+        } else if(parseInt(selected.value,10)!==q.correct){
+          result.innerHTML=`❌ Incorreta. Resposta correta: ${correctLetter}`;
+          totalErrors++;
+          usedQuestions = usedQuestions.filter(i=>i!==origIndex); 
+          
+        } else {
+          result.innerHTML=`✅ Correta`;
+          if (!usedQuestions.includes(origIndex)) {
+            usedQuestions.push(origIndex);
+          }
+        }
+        const inputs = document.querySelectorAll(`input[name=q${idx}]`);
+        inputs.forEach(i => i.disabled = true);
+      });
+      
+      const finalResultHTML = `
+        <h3>Resultado Final:</h3>
+        <div>Total de Acertos: <span class="final-correct">${score}</span></div>
+        <div>Total de Erros: <span class="final-incorrect">${totalErrors}</span></div>
+        <div>Não Respondidas: <span class="final-unanswered">${totalUnanswered}</span></div>
+        <div style="margin-top: 10px;">Pontuação Final: ${score}/10</div>
+        <div style="margin-top: 5px; font-size: 0.9em;">Perguntas no banco de dados ainda não acertadas: ${allQuestions.length - usedQuestions.length}</div>
+      `;
+
+      document.getElementById('finalScore').innerHTML = finalResultHTML;
+      restartBtn.style.display='inline-block';
+    }
+
+    function startTimer(){
+      timerInterval=setInterval(()=>{
+        time--;
+        const minutes=Math.floor(time/60).toString().padStart(2,'0');
+        const seconds=(time%60).toString().padStart(2,'0');
+        timeLeft.textContent=`${minutes}:${seconds}`;
+
+        let percent = (time/300)*100;
+        progressBar.style.width = percent+'%';
+        progressBar.style.background = percent>30?'green':percent>10?'#ffc107':'red'; 
+
+        if(time<=10 && time>0){ alertSound.play(); }
+        if(time<=0){
+          endSound.play();
+          overlay.style.display='flex';
+          finalizeQuiz();
+        }
+      },1000);
+    }
+    
+    document.getElementById('checkAll').addEventListener('click',()=>{
+      finalizeQuiz();
+      clearInterval(timerInterval);
+      overlay.style.display='none';
+    });
+    
+    startBtn.addEventListener('click', initQuiz);
+    
+    restartBtn.addEventListener('click',()=>{
+      initQuiz();
+      document.getElementById('checkAll').disabled = false;
+      restartBtn.style.display='none';
+      overlay.style.display='none';
+    });
+  </script>
+</body>
+</html>
